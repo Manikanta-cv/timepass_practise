@@ -8,3 +8,15 @@ wheels/
 
 # Virtual environments
 .venv
+
+# env files
+.env
+prac/
+main.build/
+main.dist/
+main.onefile-build/
+dist/
+main.exe
+MyApp.spec
+nuitka-crash-report.xml
+standalone_embed.sh
