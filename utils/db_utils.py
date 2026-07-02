@@ -1,7 +1,9 @@
+from typing import Any
+from models import InsertModel, DeleteModel
 from omegaconf import OmegaConf
 from pathlib import Path
-from sqlalchemy import create_engine, insert, inspect, select  # noqa
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, insert, inspect, select, func  # noqa
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.ext.automap import automap_base
 from datetime import datetime
 
@@ -9,10 +11,32 @@ path = Path().parent.resolve() / "configs/config.yml"
 config = OmegaConf.load(path)
 conn_str = config.postgres.conn_str
 
-engine = create_engine(conn_str, echo=False)
-Session = sessionmaker(bind=engine)
+engine = create_engine(
+    conn_str,
+    echo=False,
+    pool_size=10,
+    max_overflow=20,
+    pool_pre_ping=True,
+    pool_timeout=30,
+    pool_recycle=3600,
+)
+# Session1 = sessionmaker(bind=engine)
+# SessionLocal = Session(bind=engine)
+SessionLocal = sessionmaker(bind=engine)
 Base = automap_base()
 Base.prepare(autoload_with=engine)
+
+
+def get_db():
+    with SessionLocal() as session:
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.commit()
+            session.close()
 
 
 def get_table_names():
@@ -30,10 +54,10 @@ def insert_alchemy(name: str, age: int, balance: int):
     res = alchemy(
         name=name, age=age, balance=balance, created_at=datetime.now(), is_active=True
     )
-    with Session() as session:
+    with SessionLocal() as session:
         session.add(res)
         session.commit()
-        session.refresh(res)
+        # session.refresh(res)
         print(res.id)
 
 
@@ -41,7 +65,7 @@ def insert_alchemy(name: str, age: int, balance: int):
 
 
 def select_user():
-    with Session() as session:
+    with SessionLocal() as session:
         # res = session.query(alchemy.name, alchemy.balance).where(alchemy.id == 6).all()
         res = session.execute(
             select(alchemy.name, alchemy.balance).where(alchemy.id == 6)
@@ -50,4 +74,36 @@ def select_user():
         # print(res[0].id, res[0].name, res[0].balance, res[0].age, res[0].is_active)
 
 
-select_user()
+class DB:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def fetch(self) -> list[Any]:
+        res = self.db.query(Base.classes.alchemy).all()
+        return [i.__dict__ for i in res]
+
+    # name=name, age=age, balance=balance, created_at=datetime.now(), is_active=True
+    def iop(self, model: InsertModel):
+        add = alchemy(
+            name=model.name,
+            age=model.age,
+            balance=model.balance,
+            created_at=func.now(),
+            is_active=True,
+        )
+        self.db.add(add)
+        self.db.commit()
+        self.db.refresh(add)
+        return add.id
+
+    def dop(self, model: DeleteModel):
+        # res = self.db.query(alchemy).where(alchemy.id == model.id)
+        res = self.db.get(alchemy, model.id)
+        if res:
+            self.db.delete(res)
+            return "Deleted"
+        return None
+
+
+if __name__ == "__main__":
+    select_user()
