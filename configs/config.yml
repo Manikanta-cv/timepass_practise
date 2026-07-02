@@ -1,0 +1,51 @@
+postgres:
+    red_hat: 34
+    conn_str: postgresql://postgres:1234@localhost:5432/postgres
+
+pad_path: C:/Users/ManikantaKarthikeya/Downloads/4336504296.pdf
+
+# neo4j:
+#     mcp_server: |
+#         {
+#             "servers": {
+#                 "neo4j": {
+#                 "type": "stdio",
+#                 "command": "python",
+#                 "args": ["-m", "neo4j_mcp_server"],
+#                 "env": {
+#                     "NEO4J_URI": "bolt://localhost:7687",
+#                     "NEO4J_USERNAME": "neo4j",
+#                     "NEO4J_PASSWORD": "password",
+#                     "NEO4J_DATABASE": "neo4j",
+#                     "NEO4J_READ_ONLY": "true",
+#                     "NEO4J_TELEMETRY": "false",
+#                     "NEO4J_LOG_LEVEL": "info",
+#                     "NEO4J_LOG_FORMAT": "text",
+#                     "NEO4J_SCHEMA_SAMPLE_SIZE": "100"
+#                 }
+#                 }
+#             }
+#             }
+
+neo4j:
+  mcp_server:
+    {
+    "neo4j": {
+        "transport": "stdio",
+        "command": "uvx",
+        "args": ["neo4j_mcp_server", "--transport", "stdio"],
+        "env": {
+        "NEO4J_URI": "neo4j://127.0.0.1:7687",
+        "NEO4J_USERNAME": "neo4j",
+        "NEO4J_PASSWORD": "12345678",
+        "NEO4J_DATABASE": "neo4j",
+        "NEO4J_READ_ONLY": "true",
+        "NEO4J_TELEMETRY": "false",
+        "NEO4J_LOG_LEVEL": "info",
+        "NEO4J_LOG_FORMAT": "text",
+        "NEO4J_SCHEMA_SAMPLE_SIZE": "100"
+        }
+    }
+      }
+
+sample: {name: "Karthi", age: 25}
