@@ -1,15 +1,21 @@
 from .cypher_models import (
-    SchemaModel,
+    SchemaModels,
     InsertModel,
     ResponseModel,
     DeleteModel,
     DeleteResponse,
+    FetchModel,
+    FetchResponse,
+    PutModel,
 )
 
 __all__ = [
-    "SchemaModel",
+    "SchemaModels",
     "InsertModel",
     "ResponseModel",
     "DeleteModel",
     "DeleteResponse",
+    "FetchModel",
+    "FetchResponse",
+    "PutModel",
 ]

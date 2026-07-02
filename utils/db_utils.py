@@ -1,5 +1,5 @@
 from typing import Any
-from models import InsertModel, DeleteModel
+from models import InsertModel, DeleteModel, FetchModel, PutModel
 from omegaconf import OmegaConf
 from pathlib import Path
 from sqlalchemy import create_engine, insert, inspect, select, func  # noqa
@@ -78,9 +78,13 @@ class DB:
     def __init__(self, db: Session):
         self.db = db
 
-    def fetch(self) -> list[Any]:
-        res = self.db.query(Base.classes.alchemy).all()
-        return [i.__dict__ for i in res]
+    def fetch(self, model: FetchModel) -> list[Any]:
+        if model.id != 0:
+            res = self.db.get(alchemy, model.id)
+            return [res.__dict__]
+        else:
+            res = self.db.query(Base.classes.alchemy).all()
+            return [i.__dict__ for i in res]
 
     # name=name, age=age, balance=balance, created_at=datetime.now(), is_active=True
     def iop(self, model: InsertModel):
@@ -103,6 +107,15 @@ class DB:
             self.db.delete(res)
             return "Deleted"
         return None
+
+    def put(self, model: PutModel):
+        res = self.db.get(alchemy, model.id)
+        dump = model.model_dump(exclude_unset=True)
+        for k, v in dump.items():
+            setattr(res, k, v)
+        self.db.commit()
+        self.db.refresh(res)
+        return [res.__dict__]
 
 
 if __name__ == "__main__":

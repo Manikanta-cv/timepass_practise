@@ -1,5 +1,5 @@
 from fastmcp import FastMCP
-from models import SchemaModel
+from models import SchemaModels
 from neomodel import get_config, db
 from dotenv import load_dotenv
 import os
@@ -19,7 +19,7 @@ except Exception as e:
 
 
 @mcp.tool
-def get_schema(id: SchemaModel):
+def get_schema(id: SchemaModels):
     if id.schema:
         results, meta = db.cypher_query("CALL db.schema.visualization()")
         return results, meta

@@ -57,16 +57,28 @@
 
 from fastapi import FastAPI, Depends, HTTPException
 from utils import DB, get_db
-from models import InsertModel, ResponseModel, DeleteModel, DeleteResponse
+from models import (
+    InsertModel,
+    ResponseModel,
+    DeleteModel,
+    DeleteResponse,
+    FetchModel,
+    PutModel,
+)
 
 app = FastAPI()
 
 
-@app.get("/get_users")
-async def op(db=Depends(get_db)):
+@app.get("/get_users/{model}")
+async def op(model: int, db=Depends(get_db)):
     obj = DB(db)
-    res = obj.fetch()
-    return res
+    try:
+        model = FetchModel(id=model)
+        res = obj.fetch(model)
+        # return FetchResponse(response=res)
+        return res
+    except Exception as e:
+        raise HTTPException(detail=str(e), status_code=500)
 
 
 @app.post("/insert_row", response_model=ResponseModel)
@@ -89,6 +101,16 @@ async def delete(model: DeleteModel, db=Depends(get_db)):
         return DeleteResponse(id=0, message="Record not found on given id")
     except Exception as e:
         raise HTTPException(detail=str(e), status_code=500)
+
+
+@app.put("/put_rows")
+async def puts(model: PutModel, db=Depends(get_db)):
+    obj = DB(db)
+    try:
+        res = obj.put(model)
+        return res
+    except Exception as e:
+        raise HTTPException(detail=str(e), status_code=404)
 
 
 if __name__ == "__main__":
