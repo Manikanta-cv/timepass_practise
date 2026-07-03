@@ -111,6 +111,7 @@ class DB:
     def put(self, model: PutModel):
         res = self.db.get(alchemy, model.id)
         dump = model.model_dump(exclude_unset=True)
+        dump["updated_at"] = func.now()
         for k, v in dump.items():
             setattr(res, k, v)
         self.db.commit()

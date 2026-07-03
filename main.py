@@ -55,7 +55,8 @@
 
 # get_columns()
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from utils import DB, get_db
 from models import (
     InsertModel,
@@ -64,12 +65,36 @@ from models import (
     DeleteResponse,
     FetchModel,
     PutModel,
+    Settings,
 )
+from prometheus_fastapi_instrumentator import Instrumentator
+from jose import jwt, JWTError  # noqa
+
+settings = Settings()
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.ALGORITHM
 
 app = FastAPI()
+Instrumentator().instrument(app).expose(app)
+security = HTTPBearer()
 
 
-@app.get("/get_users/{model}")
+async def verify_jwt(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if (
+            payload["name"] == settings.NAME
+            and payload["password"] == settings.SECRET_PASSWORD  # noqa
+        ):
+            return payload
+    except JWTError:
+        raise HTTPException(
+            detail="Token is invalid", status_code=status.HTTP_401_UNAUTHORIZED
+        )
+
+
+@app.get("/get_users/{model}", dependencies=[Depends(verify_jwt)])
 async def op(model: int, db=Depends(get_db)):
     obj = DB(db)
     try:
@@ -81,7 +106,9 @@ async def op(model: int, db=Depends(get_db)):
         raise HTTPException(detail=str(e), status_code=500)
 
 
-@app.post("/insert_row", response_model=ResponseModel)
+@app.post(
+    "/insert_row", response_model=ResponseModel, dependencies=[Depends(verify_jwt)]
+)
 async def pins(model: InsertModel, db=Depends(get_db)):
     obj = DB(db)
     try:
@@ -91,7 +118,9 @@ async def pins(model: InsertModel, db=Depends(get_db)):
         raise HTTPException(detail=str(e), status_code=500)
 
 
-@app.delete("/delete_row", response_model=DeleteResponse)
+@app.delete(
+    "/delete_row", response_model=DeleteResponse, dependencies=[Depends(verify_jwt)]
+)
 async def delete(model: DeleteModel, db=Depends(get_db)):
     obj = DB(db)
     try:
@@ -103,7 +132,7 @@ async def delete(model: DeleteModel, db=Depends(get_db)):
         raise HTTPException(detail=str(e), status_code=500)
 
 
-@app.put("/put_rows")
+@app.put("/put_rows", dependencies=[Depends(verify_jwt)])
 async def puts(model: PutModel, db=Depends(get_db)):
     obj = DB(db)
     try:

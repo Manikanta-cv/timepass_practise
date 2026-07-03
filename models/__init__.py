@@ -7,6 +7,7 @@ from .cypher_models import (
     FetchModel,
     FetchResponse,
     PutModel,
+    Settings,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "FetchModel",
     "FetchResponse",
     "PutModel",
+    "Settings",
 ]
