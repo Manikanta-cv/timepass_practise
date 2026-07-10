@@ -6,13 +6,15 @@ from sqlalchemy import create_engine, insert, inspect, select, func  # noqa
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.ext.automap import automap_base
 from datetime import datetime
+from configs import settings
 
 path = Path().parent.resolve() / "configs/config.yml"
 config = OmegaConf.load(path)
-conn_str = config.postgres.conn_str
+# conn_str = config.postgres.conn_str
 
 engine = create_engine(
-    conn_str,
+    # conn_str,
+    settings.CONN_STR,
     echo=False,
     pool_size=10,
     max_overflow=20,

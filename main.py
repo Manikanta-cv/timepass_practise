@@ -55,7 +55,7 @@
 
 # get_columns()
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from utils import DB, get_db
 from models import (
@@ -94,7 +94,8 @@ async def verify_jwt(credentials: HTTPAuthorizationCredentials = Depends(securit
         )
 
 
-@app.get("/get_users/{model}", dependencies=[Depends(verify_jwt)])
+# @app.get("/get_users/{model}", dependencies=[Depends(verify_jwt)])
+@app.get("/get_users/{model}")
 async def op(model: int, db=Depends(get_db)):
     obj = DB(db)
     try:
@@ -140,6 +141,16 @@ async def puts(model: PutModel, db=Depends(get_db)):
         return res
     except Exception as e:
         raise HTTPException(detail=str(e), status_code=404)
+
+
+@app.post("/upload", dependencies=[Depends(verify_jwt)])
+async def upload_file(file: UploadFile = File(...)):
+    contents = await file.read()
+    return {
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "length": len(contents),
+    }
 
 
 if __name__ == "__main__":
